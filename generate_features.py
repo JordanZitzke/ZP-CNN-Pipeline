@@ -11,15 +11,14 @@ import argparse
 from argparse import RawDescriptionHelpFormatter
 from tqdm import tqdm
 import os
-import logging  # 🔹 NOVO: Importa o módulo de logging
-import warnings # 🔹 NOVO: Importa o módulo de avisos
+import logging  #
+import warnings 
 
 ALL_ELEMENTS = ["H", "C", "O", "N", "P", "S", "HAX", "DU"]
 
 class AtomTypeCounts(object):
     def __init__(self, pdb_fn, lig_code):
         try:
-            # 🔹 NOTA: Os avisos gerados por esta linha serão capturados
             self.pdb = mt.load_pdb(pdb_fn) 
         except Exception as e:
             print(f"Erro ao carregar PDB {pdb_fn}: {e}")
@@ -121,18 +120,18 @@ def generate_features(complex_fn, lig_code, ncutoffs):
 
 if __name__ == "__main__":
 
-    # 🔹 NOVO BLOCO: Configuração do Log de Avisos 🔹
+    
     # Configura o 'logging' para escrever em um arquivo
     logging.basicConfig(
-        filename='warnings.log', # Nome do arquivo de log
-        filemode='w',            # 'w' para sobrescrever o arquivo a cada execução
-        level=logging.WARNING,   # Nível de log (captura warnings e acima)
-        format='%(asctime)s - %(message)s' # Formato da mensagem
+        filename='warnings.log', 
+        filemode='w',            
+        level=logging.WARNING,   
+        format='%(asctime)s - %(message)s' 
     )
     
     # Redireciona todos os avisos (warnings) do Python para o sistema de 'logging'
     logging.captureWarnings(True)
-    # 🔹 FIM DO NOVO BLOCO 🔹
+    
 
     parser = argparse.ArgumentParser(formatter_class=RawDescriptionHelpFormatter)
     parser.add_argument("-inp", type=str, required=True, help="Arquivo input.dat contendo os caminhos dos complexos PDB")
@@ -199,7 +198,6 @@ if __name__ == "__main__":
 
     print(f"Finalizado: {len(successful_paths)}/{total} complexos processados com sucesso.")
     
-    # 🔹 NOVO BLOCO: Mensagem final informando sobre o log 🔹
     print(f"Log de erros (complexos que falharam) salvo em: errored_complexes.log")
     print(f"Log de avisos (warnings do mdtraj) salvo em: warnings.log")
-    # 🔹 FIM DO NOVO BLOCO 🔹
+    
