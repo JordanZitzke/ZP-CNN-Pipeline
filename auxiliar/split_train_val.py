@@ -9,8 +9,8 @@ file_train_val = "train_val_features_with_affinity.csv"
 file_test = "core_set_features_with_affinity.csv"
 
 # Arquivos de saída (que serão criados)
-output_train_file = "training_set_90_10.csv"
-output_val_file = "validation_set_90_10.csv"
+output_train_file = "train_set.csv"
+output_val_file = "val_set.csv"
 
 # Coluna usada para identificar complexos únicos
 id_column = "complex_id"
