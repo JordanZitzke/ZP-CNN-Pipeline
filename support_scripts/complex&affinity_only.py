@@ -1,7 +1,7 @@
 import pandas as pd
 import re
 
-# Nome do arquivo de entrada
+# Arquivo de entrada
 file_name = 'INDEX_refined_data.2020'
 data_to_write = []
 last_line_parts = [] # Buffer para lidar com linhas quebradas
@@ -26,8 +26,8 @@ try:
                 is_main_line = True
                 
             if is_main_line:
-                # Esta é uma nova entrada.
-                # Primeiro, verificar se temos uma linha pendente (como '2r58  2.00  2007')
+                # Nova entrada.
+                # Verificar pendência de linhas
                 if last_line_parts:
                     # Combinar com as partes da linha atual (que são a continuação)
                     combined_parts = last_line_parts + parts
@@ -35,16 +35,16 @@ try:
                         try:
                             complex_id = combined_parts[0]
                             affinity = combined_parts[3]
-                            # Verificar se a afinidade é um número antes de adicionar
+                            # Verifica se a afinidade está correta
                             float(affinity) 
                             data_to_write.append({'complex_id': complex_id, 'affinity': affinity})
                         except (ValueError, IndexError):
                             # Ignorar se a combinação não formar uma entrada válida
                             pass
-                    # Limpar o buffer, quer tenhamos tido sucesso ou não
+                    # Limpar o buffer
                     last_line_parts = []
                 
-                # Agora, processar a linha atual
+                # Processar a linha atual
                 if len(parts) >= 4:
                     # Esta é uma linha completa (ou quase completa)
                     try:
