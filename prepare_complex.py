@@ -3,7 +3,7 @@
 """
 Script para preparar complexos proteína-ligante compatíveis com OnionNet.
 
-Autor: Jordan + ChatGPT
+Autor: Jordan
 Data: 2025-10-27
 
 Funcionalidades:
