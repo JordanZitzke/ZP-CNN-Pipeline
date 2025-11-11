@@ -49,12 +49,10 @@ Ative o novo ambiente criado (*o nome do ambiente pode ser trocado no arquivo .y
 
 # Preparação dos dados
 
-Fluxograma de apoio:
-
-
 Através de um conjunto de scripts os complexos serão preparados para o treinamento, execute-os de forma sequêncial um após o outro (o fluxograma no início da seção pode ajudar):
 
 ```
+# Prepara os complexos proteína-ligante e gera um arquivo com os caminhos deles
 python prepare_complex.py <caminho_dos_dados_do_PDBbind>
 
 # Recebe como entrada o complexes.dat que contém o caminho dos complexos preparados no passo anterior e retorna a tabela de features
@@ -84,6 +82,50 @@ python train.py
 -out model_output/
  
 ```
+
+### Fluxograma representativo:
+
+<div align="center">
+  <img src="imagens/1.png" alt="Fluxograma 1: prepare_complex.py gera complexes.dat" width="400"/>
+</div>
+
+---
+
+<div align="center">
+  <img src="imagens/2.png" alt="Fluxograma 2: generate_features.py usa complexes.dat para gerar output_features.csv" width="400"/>
+</div>
+
+---
+
+<div align="center">
+  <img src="imagens/3.png" alt="Fluxograma 3: python add_affinity_column.py adiciona a afinidade" width="400"/>
+</div>
+
+---
+
+<div align="center">
+  <img src="imagens/4.png" alt="Fluxograma 4: python isolate_CASF_test_complexes.py isola os complexos CASF" width="400"/>
+</div>
+
+---
+
+<div align="center">
+  <img src="imagens/5.png" alt="Fluxograma 5: python split_train_val.py separa os conjuntos" width="400"/>
+</div>
+
+---
+
+<div align="center">
+  <img src="imagens/6.png" alt="Fluxograma 6: python train.py script de treinameno" width="400"/>
+</div>
+
+
+
+
+
+
+
+
 
 
 
