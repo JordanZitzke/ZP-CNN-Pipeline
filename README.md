@@ -49,6 +49,9 @@ Ative o novo ambiente criado (*o nome do ambiente pode ser trocado no arquivo .y
 
 # Preparação dos dados
 
+Fluxograma de apoio:
+
+
 Através de um conjunto de scripts os complexos serão preparados para o treinamento, execute-os de forma sequêncial um após o outro (o fluxograma no início da seção pode ajudar):
 
 ```
