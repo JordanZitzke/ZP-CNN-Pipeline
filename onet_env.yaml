@@ -1,4 +1,4 @@
-name: OnionNet_popOS
+name: ZP-CNN
 channels:
   - rdkit
   - openbabel
