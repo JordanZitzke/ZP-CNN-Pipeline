@@ -2,7 +2,7 @@ import pandas as pd
 
 # Nomes dos CSVs
 features_file = "output_features.csv"
-labels_file = "labels_affinity.csv"
+labels_file = "complex_affinity.csv"
 output_file = "features_with_affinity.csv"
 
 # Carrega os datasets
