@@ -1,0 +1,21 @@
+# Modelos, scalers e predições (gerados localmente; arquivos .h5 passam de 1 GB)
+*.h5
+*.pkl
+*.model
+resultados_*/
+
+# Dados do PDBbind / CASF-2016 (não redistribuíveis) e CSVs de features
+*.csv
+*.dat
+*.pdb
+*.mol2
+*.sdf
+INDEX_*
+
+# Logs e saídas de figuras
+*.log
+figuras/
+
+# Python
+__pycache__/
+*.pyc
