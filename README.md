@@ -174,78 +174,151 @@ dos valores absolutos.
 ## Stack
 
 **Deep learning:** TensorFlow 2.0 / Keras · NumPy · scikit-learn (`StandardScaler`)
-**Estatística:** SciPy · teste t de Welch · d de Cohen · Shapiro-Wilk · bootstrap pareado (10k) ·
-transformação z de Fisher · correção de Holm
+**Estatística:** teste t de Welch · d de Cohen · Shapiro-Wilk · bootstrap pareado (10k) ·
+transformação z de Fisher · correção de Holm (aplicados fora do repositório; ver Estrutura)
 **Bioinformática estrutural:** MDTraj · PLIP 3.0 · Open Babel · RDKit · PyMOL (figuras)
 **Dados e análise:** Pandas · PDBbind v2020 · benchmark CASF-2016 (protocolo oficial)
 **Ambiente e escrita:** Conda · Linux · Git · LaTeX
 
 ---
 
+## Estrutura do repositório
+
+As pastas seguem a ordem do pipeline e os capítulos da dissertação (seções entre parênteses).
+
+```
+ZP-CNN-Pipeline/
+├── environment/                 ambientes Conda
+│   ├── prepare_complex.yaml       preparação dos complexos e features (Open Babel, RDKit, MDTraj)
+│   ├── plip.yml                   PLIP 3.0
+│   └── onet_env.yaml              treinamento e avaliação (Python 3.6, TensorFlow 2.0)
+├── 01_preparacao/               dados, limpeza e Canal 1 (4.1, 4.2, 4.3.1)
+│   ├── pipeline_onionnet.py       filtra IC50, separa treino/validação/teste e prepara os PDBs
+│   ├── generate_features.py       Canal 1: contatos por par de elementos em 60 cascas
+│   ├── merge_features_labels.py   junta features e pKa nos CSVs finais
+│   └── run_pipeline.sh            executa as três etapas acima
+├── 02_canais_plip/              Canais 2 e 3 (4.3.2)
+│   ├── generate_path_for_plip.py  organiza os PDBs para o PLIP
+│   ├── run_batch_plip.py          roda o PLIP em lote (um XML por complexo)
+│   ├── generate_channel2_hydrophobic.py   Canal 2: contatos hidrofóbicos
+│   ├── generate_channel3_hbond.py         Canal 3: ligações de hidrogênio
+│   ├── merge_channels.py          ch1 + ch2 → CSVs do Modelo Hidrofóbico
+│   ├── add_channel3_to_2ch.py     ch1 + ch2 + ch3 → CSVs do Modelo Merge
+│   └── prepare_2ch_hbond.py       ch1 + ch3 → CSVs do Modelo Hbond
+├── 03_treino/                   10 execuções por configuração (4.4, 4.5)
+│   ├── train_1channel.py   + run_baseline.sh            Modelo Baseline
+│   ├── train_2channel.py   + run_hidrofobico_hbond.sh   Modelos Hidrofóbico e Hbond
+│   ├── train_3channel.py   + run_merge.sh               Modelo Merge
+│   └── train_mergedense.py + run_mergedense.sh          Modelo MergeDense
+├── 04_avaliacao/                ensemble, CASF-2016 e esparsidade (4.3.2, 4.6, 4.8)
+│   ├── predict_ensemble.py        média das predições dos 10 modelos
+│   ├── casf_scoring_power.py      protocolo oficial de scoring power (R e SD)
+│   └── analyze_sparsity.py        esparsidade por canal, casca e par atômico
+├── 05_figuras/                  figuras do Capítulo 5
+│   ├── generate_unified_figures.py      distribuição de R e RMSE (10 execuções + ensemble)
+│   └── generate_dispersion_figures.py   dispersão dos ensembles e individual vs. ensemble
+└── experimento_fisico_quimico/  Modelo Físico-Químico: treinado e excluído da análise (4.3.3)
+```
+
+O Modelo Físico-Químico fica separado porque a padronização torna os seus canais cópias exatas do Canal 1
+(Seção 4.3.3.3). O código está aqui por transparência, e não entra nos resultados.
+
+Os testes estatísticos da Seção 4.7 (Shapiro-Wilk, Welch, d de Cohen, IC de Fisher, bootstrap pareado e
+correção de Holm) são procedimentos padrão e foram aplicados fora deste repositório, sobre os arquivos
+`resumo.csv` e as predições dos ensembles gerados aqui. Os parâmetros estão na dissertação, como o bootstrap
+com 10.000 reamostragens e semente 42.
+
+---
+
+## Antes de rodar: o que alterar
+
+Nenhum script tem caminho de máquina fixo. Os campos que dependem de onde estão os seus dados têm o comentário
+`# >>> ALTERE` no código. Nos scripts `.sh`, eles também podem ser passados como variável de ambiente, sem
+editar o arquivo (exemplo: `DATA_DIR=/meus/dados ./run_merge.sh`).
+
+| Arquivo | Campo | O que colocar |
+|---|---|---|
+| `01_preparacao/run_pipeline.sh` | `MERGE_DATA` | pasta do PDBbind v2020 com uma subpasta por complexo |
+| `01_preparacao/run_pipeline.sh` | `CASF_DIR` | pasta `coreset/` do pacote CASF-2016 |
+| `01_preparacao/run_pipeline.sh` | `INDEX_GENERAL`, `INDEX_REFINED` | arquivos INDEX do PDBbind v2020 |
+| `02_canais_plip/generate_path_for_plip.py` | `arquivos_lista`, `dir_base` | listas de complexos geradas na etapa 1 e pasta de saída |
+| `02_canais_plip/run_batch_plip.py` | `INPUT_DIR`, `OUTPUT_DIR` | PDBs organizados para o PLIP e pasta dos relatórios XML |
+| `03_treino/run_*.sh` | `DATA_DIR`, `OUT_DIR` | pasta dos CSVs de cada configuração e pasta dos resultados |
+| `experimento_fisico_quimico/run_fisico_quimico.sh` | `DATA_DIR`, `OUT_DIR` | idem, para o modelo excluído |
+
+As estruturas do PDBbind e do CASF-2016 **não** são redistribuídas aqui. Elas estão sujeitas aos termos de
+uso de cada banco e precisam ser baixadas em [pdbbind.org.cn](http://www.pdbbind.org.cn/).
+
+---
+
 ## Reprodução
 
-### 1. Ambiente
+### 1. Ambientes
 
 ```bash
 git clone https://github.com/JordanZitzke/ZP-CNN-Pipeline.git
 cd ZP-CNN-Pipeline
+
+conda env create -f environment/prepare_complex.yaml   # etapas 1 e 2
+conda env create -f environment/plip.yml               # PLIP
+conda env create -f environment/onet_env.yaml          # treino, ensemble e avaliação
 ```
 
-Instalação do Miniconda (se necessário):
+O nome de cada ambiente está na primeira linha (`name:`) do respectivo `.yaml` e pode ser alterado lá.
+O TensorFlow 2.0 depende de CUDA 10.0. Em GPUs recentes, rode em CPU (`CUDA_VISIBLE_DEVICES=-1`), como
+foi feito na dissertação (Seção 4.9).
+
+### 2. Dados e Canal 1
 
 ```bash
-sudo apt update && sudo apt upgrade
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
-chmod +x Miniconda3-latest-Linux-x86_64.sh
-./Miniconda3-latest-Linux-x86_64.sh
-source ~/miniconda3/etc/profile.d/conda.sh
+cd 01_preparacao
+bash run_pipeline.sh
 ```
 
-Criação do ambiente com todas as dependências (o nome pode ser alterado no `.yaml`):
+O script filtra as medidas em IC50 (modo `relaxed`: mantém Ki e Kd, inclusive com `~`, `<` e `>`), reserva
+os 285 complexos do CASF-2016 para teste, sorteia 1.000 complexos do refined set para validação (semente 42)
+e prepara os PDBs unificados (Open Babel, com RDKit como reserva; resíduo do ligante renomeado para `LIG`).
+Depois gera o Canal 1 e junta o pKa. Saída: `train.csv`, `val.csv` e `test.csv`, com 10.968, 1.000 e 285
+complexos.
+
+### 3. Canais PLIP
 
 ```bash
-conda env create -f onet_env.yaml
-conda activate <nome_do_ambiente>
+cd ../02_canais_plip
+python generate_path_for_plip.py            # organiza os PDBs
+python run_batch_plip.py                    # um relatório XML do PLIP por complexo
+
+# Canal 2: uma vez por divisão, com as listas complexes_*.dat da etapa 1
+python generate_channel2_hydrophobic.py -inp <complexes_train.dat> -plip_dir <RESULTS_PLIP> -out ch2_train.csv
+# (repita para val e test)
+
+# Canal 3: uma vez, com a lista de todos os complexos
+python generate_channel3_hbond.py -inp <complexes_todos.dat> -plip_dir <RESULTS_PLIP> -out ch3.csv
+
+
+python merge_channels.py --ch1_train train.csv --ch2_train ch2_train.csv \
+                         --ch1_val val.csv     --ch2_val ch2_val.csv \
+                         --ch1_test test.csv   --ch2_test ch2_test.csv   # Hidrofóbico
+python add_channel3_to_2ch.py -ch3 ch3.csv -train train_2ch.csv -val val_2ch.csv -test test_2ch.csv   # Merge
+python prepare_2ch_hbond.py -train train_3ch.csv -val val_3ch.csv -test test_3ch.csv                  # Hbond
 ```
 
-### 2. Preparação dos dados
+Os índices atômicos do PLIP são mapeados ao PDB original por coordenadas 3D (tolerância de 0,15 Å), e as
+distâncias são medidas no PDB original. Assim, os Canais 2 e 3 são subconjuntos do Canal 1 por construção.
 
-Os scripts são sequenciais — cada um consome a saída do anterior. As estruturas do PDBbind **não** são
-redistribuídas aqui, por estarem sujeitas aos termos de uso do próprio banco.
+### 4. Treinamento (10 execuções por configuração)
 
 ```bash
-# 1. Prepara os complexos proteína-ligante (conversão, padronização do resíduo LIG, concatenação)
-#    e gera complexes.dat com os caminhos. Complexos com falha vão para log, sem interromper o lote.
-python prepare_complex.py <caminho_dos_dados_do_PDBbind>
-
-# 2. Calcula as contagens de contatos por casca de distância (MDTraj) → 3.840 features por complexo
-python generate_features.py -inp complexes.dat -out output_features.csv
-
-# 3. Adiciona a coluna de afinidade (pKa), extraída do INDEX_refined_data.2020 do PDBbind
-#    (extrator disponível em support_scripts/complex&affinity_only.py)
-python add_affinity_column.py
-
-# 4. Isola os complexos do CASF-2016 como conjunto de teste
-python isolate_CASF_test_complexes.py
-
-# 5. Separa treino e validação
-python split_train_val.py
+cd ../03_treino
+CUDA_VISIBLE_DEVICES=-1 ./run_baseline.sh
+CUDA_VISIBLE_DEVICES=-1 ./run_hidrofobico_hbond.sh hidrofobico
+CUDA_VISIBLE_DEVICES=-1 ./run_hidrofobico_hbond.sh hbond
+CUDA_VISIBLE_DEVICES=-1 ./run_merge.sh
+CUDA_VISIBLE_DEVICES=-1 ./run_mergedense.sh
 ```
 
-### 3. Treinamento
-
-```bash
-python train.py \
-  -fn_train train.csv \
-  -fn_validate val.csv \
-  -fn_test test.csv \
-  -y_col affinity \
-  -epochs 300 \
-  -batch 128 \
-  -dropout 0.0 \
-  -alpha 0.8 \
-  -out model_output/
-```
+Cada script treina 10 vezes e tenta de novo, até 5 vezes, uma execução que termine sem modelo salvo. Ao
+final, grava um `resumo.csv` com a época salva, o R e o RMSE de cada execução.
 
 Hiperparâmetros usados nas cinco configurações (idênticos entre elas):
 
@@ -269,15 +342,49 @@ As sementes **não** são fixadas de propósito: a variabilidade entre execuçõ
 propõe a medir, não a esconder. Execuções individuais não são reprodutíveis bit a bit; todas as análises a
 partir das predições salvas são.
 
-### Artefatos gerados por treinamento
+Arquivos gerados em cada execução (`<OUT_DIR>/<n>/`):
 
 | Arquivo | Conteúdo |
 |---|---|
-| `DNN_Model.h5` | arquitetura + pesos, para inferência e para compor o ensemble |
-| `log.csv` | perda, RMSE e R por época, para treino, validação e teste |
-| `StandardScaler.model` | scaler ajustado, para normalizar novos dados com a mesma média e desvio |
+| `model_*.h5` | arquitetura + pesos, para inferência e para compor o ensemble |
+| `scaler_*.pkl` | `StandardScaler` ajustado em treino + validação, para normalizar novos dados |
+| `training_log_*.csv` | perda, RMSE e R por época, para treino, validação e teste |
+| `terminal_output.txt` | saída completa do treinamento |
 
 Tempo observado: 106–330 min por execução em CPU (~2 min/época, praticamente constante entre configurações).
+
+### 5. Ensemble e CASF-2016
+
+```bash
+cd ../04_avaliacao
+python predict_ensemble.py -results_dir <OUT_DIR do Merge> -fn_test test_3ch.csv \
+       -n_channels 3 -model_prefix model_3channel -scaler_prefix scaler_3channel \
+       -out ensemble_merge.csv
+python casf_scoring_power.py -c <caminho>/CoreSet.dat -e ensemble_merge.csv   # CoreSet.dat vem no pacote CASF-2016
+
+python analyze_sparsity.py -fn train_3ch.csv          # esparsidade dos canais (Seção 4.3.2)
+```
+
+`-n_channels`, `-model_prefix` e `-scaler_prefix` mudam por configuração: `1`, `model_1channel` e
+`scaler_1channel` no Baseline; `2`, `model_2channel` e `scaler_2channel` no Hidrofóbico e no Hbond; e `3`,
+`model_3ch_dense4` e `scaler_3ch_dense4` no MergeDense.
+
+### 6. Figuras
+
+```bash
+cd ../05_figuras
+python generate_unified_figures.py \
+  --resumo_1ch <...>/resumo.csv  --ensemble_1ch ensemble_baseline.csv \
+  --resumo_2ch_hidro <...>       --ensemble_2ch_hidro <...> \
+  --resumo_2ch_hbond <...>       --ensemble_2ch_hbond <...> \
+  --resumo_3ch_plip <...>        --ensemble_3ch_plip <...> \
+  --resumo_dense4 <...>          --ensemble_dense4 <...> \
+  --outdir figuras/
+```
+
+`generate_dispersion_figures.py` recebe os mesmos argumentos. Os do Modelo Físico-Químico
+(`--*_3ch_physchem`) são opcionais. Sem eles, as figuras saem com as cinco configurações analisadas, como na
+dissertação.
 
 ---
 

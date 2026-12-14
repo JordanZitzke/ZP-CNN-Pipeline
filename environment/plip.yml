@@ -1,0 +1,16 @@
+name: PREPARE-PLIP
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - plip>=2.5.0
+  - tqdm
+  - rdkit
+  - numpy
+  - lxml
+  - pillow
+  - pip
+  - pip:
+      # Caso precise de alguma dependência extra no futuro
+      # - algums-pacote
